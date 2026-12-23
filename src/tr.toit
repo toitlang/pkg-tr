@@ -54,7 +54,9 @@ class Translator:
             if t_end < t_current: throw "Invalid range: $destination[t_index - 1..t_index + 2]"
             t_index += 2
       byte_array_map_[f_current++] = t_current++
-    if t_index != destination.size: throw "Too many characters in the destination string"
+    // With map_utf_8_to the last character is also used for non-ASCII characters.
+    if t_index != destination.size and not (map_utf_8_to and t_index == destination.size - 1):
+      throw "Too many characters in the destination string"
     if map_utf_8_to:
       byte_array_map_.fill --from=128 --to=256 map_utf_8_to
 
@@ -65,6 +67,7 @@ class Translator:
     one_zero_map := ByteArray 256
     i := 0
     while i < source.size:
+      range_start := i
       start := source[i++]
       end := ?
       if i < source.size - 1 and source[i] == '-':
@@ -72,7 +75,7 @@ class Translator:
         i += 2
       else:
         end = start
-      if end < start: throw "Invalid range: $source[i - 1..i + 2]"
+      if end < start: throw "Invalid range: $source[range_start..i]"
       for j := start; j <= end; j++: one_zero_map[j] = 1
     return one_zero_map
 
@@ -154,6 +157,8 @@ class Translator:
   May throw an error on malformed UTF-8 when given a ByteArray as input.
   */
   tr in -> string:
+    // The bitmap primitives don't accept empty byte arrays.
+    if in.size == 0: return ""
     out_pos := 0
     ba := ByteArray in.size
     if delete_:
