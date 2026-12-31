@@ -101,3 +101,16 @@ main:
   expect_throw "With --delete a destination argument is not needed": Translator --delete "foo" "bar"
   expect_throw "With --squeeze a destination argument is needed": Translator --delete --squeeze "foo"
   expect_throw "Need at least one char to transform to": Translator --squeeze "foo" ""
+
+  // Test empty inputs.
+  expect_equals "" ((Translator "a-z" "A-Z").tr "")
+  expect_equals "" ((Translator "a-z" "A-Z").tr #[])
+  expect_equals "" ((Translator --squeeze "a-z" "A-Z").tr "")
+  expect_equals "" ((Translator --delete "a-z").tr "")
+
+  // Test replacing only non-ASCII characters.
+  tr = Translator --complement "\0-\x7f" "?"
+  expect_equals "W??rld" (tr.tr "Wørld")
+  expect_equals "World" (tr.tr "World")
+
+  expect_throw "Invalid range: z-a": Translator --delete "z-a"
